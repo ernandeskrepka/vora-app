@@ -15,7 +15,10 @@ import {
   acaoMoverPauta,
   acaoRemoverPauta,
 } from "@/app/actions/cliente-area.ts";
-import { acaoSincronizarNotion } from "@/app/actions/clientes.ts";
+import {
+  acaoImportarEsteiraNotion,
+  acaoSincronizarNotion,
+} from "@/app/actions/clientes.ts";
 import { FormAcao } from "@/components/form-acao.tsx";
 import { Aviso, Campo, Cartao, classeInput } from "@/components/ui.tsx";
 import { formatarDataHora } from "@/lib/datetime.ts";
@@ -109,6 +112,34 @@ export default async function Planejamento({
                   </p>
                 </div>
               </FormAcao>
+            </div>
+            <div className="mt-4 border-t border-linha pt-4">
+              {cliente.notionCalendarId ? (
+                <FormAcao
+                  acao={acaoImportarEsteiraNotion}
+                  textoBotao="Importar posts prontos do calendario"
+                  variante="primario"
+                >
+                  <input type="hidden" name="clienteId" value={id} />
+                  <p className="text-xs text-tinta-3">
+                    Esteira: cards do Calendario de conteudo com status
+                    &quot;Aprovado para publicacao&quot; viram posts completos -
+                    arte baixada do Drive, legenda do card, agendados
+                    (comemorativa 8h, conteudo 18h) e com link de aprovacao
+                    gerado. A revisao e o envio ao cliente continuam com a
+                    equipe.
+                  </p>
+                </FormAcao>
+              ) : (
+                <p className="text-xs text-tinta-3">
+                  Para a esteira automatica (card pronto virar post com arte e
+                  legenda), cole o link do Calendario de conteudo em{" "}
+                  <Link href={`/clientes/${id}/ajustes`} className="underline">
+                    Ajustes
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
           </>
         ) : (

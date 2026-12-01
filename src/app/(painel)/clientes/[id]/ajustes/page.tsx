@@ -35,6 +35,17 @@ export default async function AjustesDoCliente({ params }: { params: Promise<{ i
               placeholder="https://app.notion.com/p/..."
             />
           </Campo>
+          <Campo
+            rotulo="Calendario de conteudo no Notion (esteira)"
+            dica='Cole o link do banco "Calendario de conteudo" do cliente. Cards com status "Aprovado para publicacao" viram posts prontos, com arte do Drive e legenda.'
+          >
+            <input
+              name="notionCalendarId"
+              defaultValue={cliente.notionCalendarId ?? ""}
+              className={classeInput}
+              placeholder="https://app.notion.com/p/..."
+            />
+          </Campo>
           <Campo rotulo="Observacoes">
             <textarea name="notas" rows={4} defaultValue={cliente.notes ?? ""} className={classeInput} />
           </Campo>

@@ -330,6 +330,11 @@ export async function publicarPost(input: {
       (await obterConfiguracoes()).lembretesHoras,
     );
 
+    // Post que veio da esteira do Notion: marca "Publicado" no card de volta.
+    // Melhor esforco - falha so loga, nunca derruba a publicacao.
+    const { marcarPublicadoNoNotion } = await import("./notion-esteira.ts");
+    await marcarPublicadoNoNotion(post.id);
+
     const aprovadores = post.client.contacts.filter(
       (c) => c.isApprover && c.active,
     );

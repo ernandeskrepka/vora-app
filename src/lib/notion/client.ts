@@ -36,7 +36,7 @@ export function idDaPagina(entrada: string): string | null {
 
 async function chamar<T>(
   caminho: string,
-  opcoes: { metodo?: "GET" | "POST"; corpo?: unknown } = {},
+  opcoes: { metodo?: "GET" | "POST" | "PATCH"; corpo?: unknown } = {},
 ): Promise<T> {
   if (!env.NOTION_TOKEN) throw new NotionNaoConfigurado();
 
@@ -82,6 +82,15 @@ function textoDoBloco(bloco: BlocoNotion): string {
   return corpo.rich_text.map((p) => p.plain_text ?? "").join("");
 }
 
+/** Enderecos dos links do bloco: o plain_text nao traz o href. */
+function linksDoBloco(bloco: BlocoNotion): string[] {
+  const corpo = bloco[bloco.type] as
+    | { rich_text?: Array<{ href?: string | null }> }
+    | undefined;
+  if (!corpo?.rich_text) return [];
+  return corpo.rich_text.map((p) => p.href ?? "").filter(Boolean);
+}
+
 /** Caixa de marcar do bloco "to_do": vem em to_do.checked, nao no texto. */
 function marcaDoBloco(bloco: BlocoNotion): boolean {
   const corpo = bloco.to_do as { checked?: boolean } | undefined;
@@ -96,6 +105,8 @@ export type LinhaDaPagina = {
    * do texto (o texto vem sem o "- [x]"), entao a marca viaja aqui.
    */
   marcado?: boolean;
+  /** Enderecos dos links do bloco (o texto puro nao os traz). */
+  links?: string[];
 };
 
 /**
@@ -123,6 +134,8 @@ export async function lerPagina(pageId: string): Promise<LinhaDaPagina[]> {
       if (!texto) continue;
       const linha: LinhaDaPagina = { tipo: bloco.type, texto };
       if (bloco.type === "to_do") linha.marcado = marcaDoBloco(bloco);
+      const links = linksDoBloco(bloco);
+      if (links.length > 0) linha.links = links;
       linhas.push(linha);
     }
 
@@ -229,4 +242,23 @@ export async function linhasDaBase(databaseId: string): Promise<PaginaDaBase[]> 
     cursor = r.next_cursor;
   }
   return paginas;
+}
+
+/**
+ * Troca o status de uma pagina (card de calendario). Usado pela esteira para
+ * marcar "Publicado" de volta no Notion depois que o post sai.
+ */
+export async function trocarStatusDaPagina(input: {
+  pageId: string;
+  propriedade: string;
+  status: string;
+}): Promise<void> {
+  await chamar(`/pages/${input.pageId}`, {
+    metodo: "PATCH",
+    corpo: {
+      properties: {
+        [input.propriedade]: { status: { name: input.status } },
+      },
+    },
+  });
 }

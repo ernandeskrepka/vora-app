@@ -66,6 +66,7 @@ export async function atualizarCliente(input: {
   notas?: string | null;
   ativo?: boolean;
   notionPageId?: string | null;
+  notionCalendarId?: string | null;
   ator: Ator;
 }) {
   const cliente = await prisma.client.update({
@@ -76,6 +77,9 @@ export async function atualizarCliente(input: {
       ...(input.ativo !== undefined ? { active: input.ativo } : {}),
       ...(input.notionPageId !== undefined
         ? { notionPageId: input.notionPageId?.trim() || null }
+        : {}),
+      ...(input.notionCalendarId !== undefined
+        ? { notionCalendarId: input.notionCalendarId?.trim() || null }
         : {}),
     },
   });

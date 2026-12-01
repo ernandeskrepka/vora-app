@@ -176,6 +176,9 @@ model Client {
   /// Pagina do Notion com o calendario/planejamento do cliente (link ou id).
   notionPageId   String?
   notionSyncedAt DateTime?
+  /// Banco "Calendario de conteudo" do cliente no Notion (link ou id): fonte
+  /// da esteira que importa cards prontos como posts agendados.
+  notionCalendarId String?
   /// Abaixo disso o painel avisa que o saldo de anuncios esta acabando.
   /// Vazio usa o limite geral das Configuracoes.
   saldoLimite    Decimal?  @db.Decimal(14, 2)
@@ -302,6 +305,9 @@ model Post {
   // legenda de proposito: o que esta em `caption` chega ao cliente no link de
   // aprovacao e, com o DRY-RUN desligado, vai para o Instagram.
   demoRef     String?
+  /// Card do Notion que originou este post (esteira do calendario): evita
+  /// importar duas vezes e permite marcar "Publicado" de volta no card.
+  notionCardId String?   @unique
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 

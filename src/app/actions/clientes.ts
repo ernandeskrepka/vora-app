@@ -72,9 +72,40 @@ export async function acaoAtualizarCliente(dados: FormData) {
     notas: String(dados.get("notas") ?? ""),
     ativo: dados.get("ativo") === "sim",
     notionPageId: String(dados.get("notionPageId") ?? ""),
+    notionCalendarId: String(dados.get("notionCalendarId") ?? ""),
     ator,
   });
   revalidatePath(`/clientes/${clienteId}`);
+}
+
+/**
+ * Esteira do calendario: importa cards "Aprovado para publicacao" do banco
+ * Calendario de conteudo do cliente como posts prontos para aprovacao.
+ */
+export async function acaoImportarEsteiraNotion(
+  _estado: EstadoSimples,
+  dados: FormData,
+): Promise<EstadoSimples> {
+  const ator = await atorAtual();
+  const clienteId = String(dados.get("clienteId") ?? "");
+  try {
+    const { importarCalendarioDoNotion } = await import("@/services/notion-esteira.ts");
+    const r = await importarCalendarioDoNotion({ clienteId, ator });
+    revalidatePath(`/clientes/${clienteId}/posts`);
+    revalidatePath(`/clientes/${clienteId}/planejamento`);
+    revalidatePath(`/clientes/${clienteId}`);
+    revalidatePath("/calendario");
+    const avisos = r.avisos.length > 0 ? ` Avisos: ${r.avisos.join(" | ")}` : "";
+    return {
+      sucesso:
+        `Calendario lido: ${r.cards} card(s), ${r.prontos} pronto(s) para publicacao, ` +
+        `${r.criados} post(s) criado(s), ${r.aprovacoesGeradas} com link de aprovacao` +
+        (r.jaImportados > 0 ? `, ${r.jaImportados} ja importado(s) antes` : "") +
+        `.${avisos}`,
+    };
+  } catch (erro) {
+    return { erro: mensagem(erro) };
+  }
 }
 
 /**
