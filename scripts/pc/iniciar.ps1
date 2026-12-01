@@ -16,6 +16,18 @@ $dados = Join-Path $raiz "dados-banco"
 foreach ($d in @($logs, $pids)) { if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null } }
 $env:Path = (Join-Path $fer "node") + ";" + $env:Path
 
+# Inicia um processo totalmente solto desta janela, pelo Win32_Process do
+# Windows, que cria o processo sem vinculo com o console atual. Assim o site,
+# o tunel e a agenda NAO caem quando o CMD/janela e fechado - era por isso que
+# o site so ficava no ar enquanto a janela preta estava aberta.
+function IniciarDestacado([string]$comando) {
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $comando }
+  if ($r.ReturnValue -ne 0 -or -not $r.ProcessId) {
+    throw "nao consegui iniciar em segundo plano (codigo $($r.ReturnValue))"
+  }
+  return [int]$r.ProcessId
+}
+
 function Vivo($arquivoPid) {
   if (-not (Test-Path $arquivoPid)) { return $false }
   $numero = Get-Content $arquivoPid | Select-Object -First 1
@@ -40,10 +52,10 @@ if (Vivo (Join-Path $pids "tunel.pid")) {
   }
 } else {
   if (Test-Path $tunelLog) { Remove-Item $tunelLog }
-  $p = Start-Process -FilePath (Join-Path $fer "cloudflared.exe") `
-    -ArgumentList "tunnel", "--url", "http://127.0.0.1:3000", "--no-autoupdate", "--logfile", $tunelLog `
-    -WindowStyle Hidden -PassThru
-  $p.Id | Out-File (Join-Path $pids "tunel.pid") -Encoding ascii
+  $cfExe = Join-Path $fer "cloudflared.exe"
+  $cmdTunel = "`"$cfExe`" tunnel --url http://127.0.0.1:3000 --no-autoupdate --logfile `"$tunelLog`""
+  $pidTunel = IniciarDestacado $cmdTunel
+  $pidTunel | Out-File (Join-Path $pids "tunel.pid") -Encoding ascii
   foreach ($tentativa in 1..45) {
     Start-Sleep 2
     if (Test-Path $tunelLog) {
@@ -69,15 +81,25 @@ Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
 Start-Sleep 1
 $npx = Join-Path $fer "node\npx.cmd"
 $webLog = Join-Path $logs "site.log"
-Start-Process -FilePath "powershell.exe" -WindowStyle Hidden -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", `
-  "& { `$env:Path = '$($fer)\node;' + `$env:Path; Set-Location '$app'; & '$npx' next start -H 127.0.0.1 -p 3000 *>> '$webLog' }" | Out-Null
+# Lancador em arquivo: evita confusao de aspas e deixa o processo solto.
+$webLauncher = Join-Path $pids "subir-site.ps1"
+$corpoWeb = @(
+  "`$env:Path = '$($fer)\node;' + `$env:Path",
+  "Set-Location '$app'",
+  "& '$npx' next start -H 127.0.0.1 -p 3000 *>> '$webLog'"
+) -join "`r`n"
+[IO.File]::WriteAllText($webLauncher, $corpoWeb + "`r`n", [Text.Encoding]::ASCII)
+$cmdWeb = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$webLauncher`""
+$pidWeb = IniciarDestacado $cmdWeb
+$pidWeb | Out-File (Join-Path $pids "site.pid") -Encoding ascii
 
 # 5. Agenda de minuto em minuto
 if (-not (Vivo (Join-Path $pids "agenda.pid"))) {
   $token = ([regex]::Match((Get-Content $envArq -Raw), "(?m)^AGENDA_TOKEN=(.+)$")).Groups[1].Value.Trim()
-  $p = Start-Process -FilePath "powershell.exe" -WindowStyle Hidden -PassThru -ArgumentList `
-    "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $raiz "agenda-loop.ps1"), "-Url", "http://127.0.0.1:3000", "-Token", $token
-  $p.Id | Out-File (Join-Path $pids "agenda.pid") -Encoding ascii
+  $agendaPs = Join-Path $raiz "agenda-loop.ps1"
+  $cmdAgenda = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$agendaPs`" -Url http://127.0.0.1:3000 -Token $token"
+  $pidAgenda = IniciarDestacado $cmdAgenda
+  $pidAgenda | Out-File (Join-Path $pids "agenda.pid") -Encoding ascii
 }
 
 # 6. Espera o site responder
