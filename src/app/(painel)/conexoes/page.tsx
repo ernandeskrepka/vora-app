@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db.ts";
 import { exigirUsuario } from "@/lib/auth.ts";
 import { env } from "@/env";
 import { formatarDataHora } from "@/lib/datetime.ts";
-import { acaoTestarConexao } from "@/app/actions/clientes.ts";
+import { acaoConectarTodos, acaoTestarConexao } from "@/app/actions/clientes.ts";
+import { FormAcao } from "@/components/form-acao.tsx";
 import { Aviso, Botao, Cartao, Vazio } from "@/components/ui.tsx";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,26 @@ export default async function Conexoes() {
           depois do App Review aprovado e do System User configurado.
         </Aviso>
       )}
+
+      <Cartao titulo="Conectar todos os clientes">
+        <FormAcao
+          acao={acaoConectarTodos}
+          textoBotao="Conectar todos"
+          textoEnviando="Conectando (ate 1 minuto)..."
+          variante="primario"
+        >
+          <p className="text-sm text-tinta-3">
+            Cadastra a carteira, descobre o Instagram de cada Pagina, testa tudo na Meta e liga o
+            calendario do Notion. Nao publica nada e pode ser usado de novo a qualquer hora.
+          </p>
+        </FormAcao>
+        <p className="mt-3 text-xs text-tinta-3">
+          Falta algum cliente?{" "}
+          <Link href="/conexoes/paginas" className="underline">
+            Ver as outras Paginas da Meta
+          </Link>
+        </p>
+      </Cartao>
 
       <div className="space-y-4">
         {clientes.map((cliente) => (

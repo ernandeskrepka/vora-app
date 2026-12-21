@@ -35,7 +35,9 @@ export async function diagnosticarConexao(conexao: MetaConnection): Promise<Diag
       conexao.assetType === "AD_ACCOUNT"
         ? "name,account_status,currency"
         : conexao.assetType === "INSTAGRAM"
-          ? "username,name"
+          ? // media_count so existe em conta do Instagram: sem ele, o ID da
+            // Pagina passava no teste e o erro so aparecia ao publicar.
+            "username,name,media_count"
           : "name,category";
 
     const r = await chamarGraph<Record<string, unknown>>(conexao.assetId, {
@@ -69,7 +71,14 @@ export async function diagnosticarConexao(conexao: MetaConnection): Promise<Diag
           : erro.tipoFalha === "permissao"
             ? "SEM_PERMISSAO"
             : "REVOGADO";
-      return { status, assetName: conexao.assetName, mensagem: erro.message };
+      const idTrocado = conexao.assetType === "INSTAGRAM" && erro.codigo === 100;
+      return {
+        status,
+        assetName: conexao.assetName,
+        mensagem: idTrocado
+          ? `Esse ID nao e de uma conta do Instagram (pode ser o da Pagina). ${erro.message}`
+          : erro.message,
+      };
     }
     return {
       status: "REVOGADO",

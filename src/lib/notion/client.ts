@@ -262,3 +262,57 @@ export async function trocarStatusDaPagina(input: {
     },
   });
 }
+
+export type BaseDoNotion = {
+  id: string;
+  titulo: string;
+  /** Titulo da pagina onde a base mora: e nela que esta o nome do cliente. */
+  paginaMae: string | null;
+};
+
+type PaiNotion = { type?: string; page_id?: string; block_id?: string };
+
+/** Base dentro de coluna ou toggle tem um bloco como pai: sobe ate a pagina. */
+async function paginaDoPai(pai: PaiNotion | undefined): Promise<string | null> {
+  let atual = pai;
+  for (let i = 0; i < 6 && atual; i++) {
+    if (atual.page_id) return atual.page_id;
+    if (!atual.block_id) return null;
+    atual = (await chamar<{ parent?: PaiNotion }>(`/blocks/${atual.block_id}`)).parent;
+  }
+  return null;
+}
+
+/** Todas as bases compartilhadas com a integracao. */
+export async function listarBasesDoNotion(): Promise<BaseDoNotion[]> {
+  const bases: BaseDoNotion[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < 5; i++) {
+    const r = await chamar<{
+      results: Array<{ id: string; title?: Array<{ plain_text?: string }>; parent?: PaiNotion }>;
+      next_cursor: string | null;
+      has_more: boolean;
+    }>("/search", {
+      metodo: "POST",
+      corpo: {
+        filter: { property: "object", value: "database" },
+        page_size: 100,
+        ...(cursor ? { start_cursor: cursor } : {}),
+      },
+    });
+    for (const base of r.results) {
+      // Pagina-mae fora do alcance da integracao: a base segue so com o titulo.
+      const paginaMae = await paginaDoPai(base.parent)
+        .then((id) => (id ? tituloDaPagina(id) : null))
+        .catch(() => null);
+      bases.push({
+        id: base.id,
+        titulo: (base.title ?? []).map((t) => t.plain_text ?? "").join(""),
+        paginaMae,
+      });
+    }
+    if (!r.has_more || !r.next_cursor) break;
+    cursor = r.next_cursor;
+  }
+  return bases;
+}

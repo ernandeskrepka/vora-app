@@ -13,12 +13,14 @@ export function FormAcao({
   acao,
   children,
   textoBotao,
+  textoEnviando = "Salvando...",
   variante = "secundario",
   className,
 }: {
   acao: (estado: Estado, dados: FormData) => Promise<Estado>;
   children: React.ReactNode;
   textoBotao: string;
+  textoEnviando?: string;
   variante?: "primario" | "secundario" | "perigo";
   className?: string;
 }) {
@@ -33,13 +35,15 @@ export function FormAcao({
       )}
       {estado?.sucesso && (
         <div className="mb-3">
-          <Aviso tom="sucesso">{estado.sucesso}</Aviso>
+          <Aviso tom="sucesso">
+            <span className="whitespace-pre-line">{estado.sucesso}</span>
+          </Aviso>
         </div>
       )}
       {children}
       <div className="mt-3">
         <Botao type="submit" variante={variante} disabled={enviando}>
-          {enviando ? "Salvando..." : textoBotao}
+          {enviando ? textoEnviando : textoBotao}
         </Botao>
       </div>
     </form>

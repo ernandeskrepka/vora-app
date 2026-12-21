@@ -405,7 +405,8 @@ O fluxo pensado para o dia a dia:
 - **Calendario**: visao de mes por cliente, com cor por status.
 - **Detalhe do post**: historico completo, link ativo, reenviar link, reagendar,
   cancelar.
-- **Conexoes Meta**: status por cliente e teste manual.
+- **Conexoes Meta**: status por cliente e teste manual. "Conectar todos" cadastra a
+  carteira, descobre o Instagram de cada Pagina, testa e liga o calendario do Notion.
 - **Relatorios**: por cliente e mes, com resultados de anuncios, posts
   publicados, reprovados e POST SEM RESPOSTA. Para PDF, use a impressao do
   navegador (o layout de impressao esconde a navegacao).

@@ -46,6 +46,8 @@ if ($LASTEXITCODE -ne 0) {
   & $pgctl -D $dados -o "-p 5433 -c listen_addresses=127.0.0.1" -l (Join-Path $logs "postgres.log") start -w
 }
 $env:DATABASE_URL = ([regex]::Match((Get-Content ".env" -Raw), "(?m)^DATABASE_URL=(.+)$")).Groups[1].Value.Trim()
+& (Join-Path $fer "node\node.exe") "scripts\pc\migrar.cjs"
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "a preparacao do banco falhou" }
 & (Join-Path $fer "node\npx.cmd") prisma db push
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "prisma db push falhou" }
 

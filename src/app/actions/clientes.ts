@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { contextoDaRequisicao, exigirUsuario } from "@/lib/auth.ts";
+import { contextoDaRequisicao, exigirAdmin, exigirUsuario } from "@/lib/auth.ts";
 import {
   adicionarContato,
   atualizarCliente,
@@ -258,6 +258,54 @@ export async function acaoSincronizarTodosNotion(
     return r.falhas.length > 0 && r.lidos.length === 0
       ? { erro: resumo + falhas }
       : { sucesso: resumo + falhas };
+  } catch (erro) {
+    return { erro: mensagem(erro) };
+  }
+}
+
+/** Cadastra, conecta e testa a carteira inteira na Meta e no Notion. */
+export async function acaoConectarTodos(
+  _estado: EstadoSimples,
+  _dados: FormData,
+): Promise<EstadoSimples> {
+  await exigirAdmin();
+  const ator = await atorAtual();
+  try {
+    const { conectarTodosOsClientes } = await import("@/services/conectar-clientes.ts");
+    const r = await conectarTodosOsClientes({ ator });
+    revalidatePath("/conexoes");
+    revalidatePath("/clientes");
+    const lista = (nomes: string[]) => (nomes.length > 0 ? `: ${nomes.join(", ")}` : "");
+    return {
+      sucesso: [
+        `${r.prontos.length} cliente(s) com Instagram e Facebook conectados${lista(r.prontos)}.`,
+        `${r.clientesNovos} cliente(s) cadastrado(s) agora.`,
+        `${r.calendariosLigados.length} calendario(s) do Notion ligado(s)${lista(r.calendariosLigados)}.`,
+        ...(r.pendencias.length > 0
+          ? ["", "Precisa de voce:", ...r.pendencias.map((p) => `- ${p}`)]
+          : []),
+      ].join("\n"),
+    };
+  } catch (erro) {
+    return { erro: mensagem(erro) };
+  }
+}
+
+export async function acaoCriarClientesDasPaginas(
+  _estado: EstadoSimples,
+  dados: FormData,
+): Promise<EstadoSimples> {
+  await exigirAdmin();
+  const ator = await atorAtual();
+  try {
+    const { criarClientesDasPaginas } = await import("@/services/conectar-clientes.ts");
+    const r = await criarClientesDasPaginas({
+      paginaIds: dados.getAll("pagina").map(String),
+      ator,
+    });
+    revalidatePath("/conexoes");
+    revalidatePath("/clientes");
+    return { sucesso: `${r.criados.length} cliente(s) criado(s): ${r.criados.join(", ")}.` };
   } catch (erro) {
     return { erro: mensagem(erro) };
   }
